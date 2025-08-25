@@ -1,0 +1,24 @@
+services:
+  petclinic-api:
+    image: springcommunity/spring-petclinic-rest
+    container_name: petclinic-api
+    ports:
+      - "9966:9966"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9966/petclinic/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  petclinic-web-angular:
+    build:
+      context: .
+      args:
+        API_URL: "http://123.123.123.123:9966/petclinic"   # <-- TROQUE AQUI
+    container_name: petclinic-web-angular
+    depends_on:
+      - petclinic-api
+    ports:
+      - "8080:80"
+    restart: unless-stopped

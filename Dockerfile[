@@ -1,0 +1,24 @@
+# ===== STAGE 1: build Angular =====
+FROM node:18-bullseye AS build
+WORKDIR /app
+
+# Clona o frontend oficial
+RUN git clone https://github.com/spring-petclinic/spring-petclinic-angular.git ./
+
+# Instala dependências e faz build de produção
+RUN npm ci
+
+# Injeta a URL da API no environment de produção
+# (substitui a linha do apiBaseUrl em src/environments/environment.prod.ts)
+ARG API_URL=/petclinic
+RUN sed -i "s#apiBaseUrl: '.*'#apiBaseUrl: '${API_URL}'#g" src/environments/environment.prod.ts
+
+RUN npm run build -- --configuration production
+
+# ===== STAGE 2: nginx estático =====
+FROM nginx:alpine
+# copia build do Angular
+COPY --from=build /app/dist/* /usr/share/nginx/html/
+COPY default.conf /etc/nginx/conf.d/default.conf
+COPY default.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80
